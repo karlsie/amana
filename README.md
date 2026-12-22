@@ -144,9 +144,10 @@ For the full message reference and the app's limits, see [`ios/README.md`](ios/R
 
 ### Web
 
-- **In a browser:** open `index.html` directly, or serve the folder with `python3 -m http.server`.
+- **Local preview:** from the repository root, run `python3 -m http.server 8000`, then open `http://localhost:8000/`. Serving on localhost is the recommended setup because browser geolocation and notifications require a secure context or supported browser permissions; opening `index.html` directly may not expose those features in every browser.
+- **Browser permissions:** allow location and notifications in **Settings** after serving the page. The notification permission is separate from the in-page reminder timer.
 - **Hosting:** the live site is published by GitHub Pages from the `main` branch.
-- **Reminders:** in the browser, reminders only appear while the page is open.
+- **Reminders:** browser reminders only fire while the page is open. A notification is shown once per block per day when the page is running and notification permission is granted.
 
 ### iOS
 

@@ -11,7 +11,7 @@ the parts a web page can't do reliably on iPhone:
 
 ## Build and run
 
-1. Install Xcode from the App Store.
+1. Install Xcode from the App Store. The project target is iOS 16 or newer.
 2. Generate the project, which needs [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):
    ```sh
    cd ios && xcodegen

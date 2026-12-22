@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hifz Companion</title>
+<title>Amana</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap">
@@ -140,7 +140,7 @@ input[type=number]{width:74px}
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h2>Hifz Companion</h2>
+      <h2>Amana</h2>
       <span class="basmala ar" aria-label="Bismillahir-Rahmanir-Rahim">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
     </div>
     <nav class="tabs" role="tablist">
@@ -197,21 +197,21 @@ const CHILD_PLAN=[[full(114),full(113)],[full(112),full(111)],[full(110),full(10
 const ADULT_PLAN=[
   [...CHILD_PLAN[0],...CHILD_PLAN[1]],[...CHILD_PLAN[2],...CHILD_PLAN[3]],[...CHILD_PLAN[4],...CHILD_PLAN[5]],
   [...CHILD_PLAN[6],...CHILD_PLAN[7]],[...CHILD_PLAN[8],...CHILD_PLAN[9]],[...CHILD_PLAN[10],...CHILD_PLAN[11]],
-  [full(98)],[full(96)],[full(95),full(94)],[full(93)],[full(92)],[]
+  [full(98)],[full(96)],[full(95)],[full(94)],[full(93)],[]
 ];
 const CALM=[
-  {name:"After hardship comes ease",items:[full(93),full(94),{s:13,f:28,t:28},{s:2,f:153,t:157},{s:65,f:2,t:3},{s:39,f:53,t:53},{s:3,f:190,t:200}]},
+  {name:"After hardship comes ease",items:[full(93),full(94),{s:13,f:28,t:28},{s:2,f:153,t:157},{s:65,f:2,t:3},{s:39,f:53,t:53},{s:3,f:190,t:200},full(93),full(94)]},
   {name:"Mercy and gratitude",items:[full(1),full(55),{s:14,f:7,t:7}]},
   {name:"Hope after loss",items:[{s:12,f:83,t:101},{s:21,f:83,t:88},{s:20,f:25,t:28},{s:9,f:40,t:40},{s:3,f:139,t:139},{s:3,f:173,t:173},full(93)]},
   {name:"Safety and trust",items:[{s:28,f:7,t:13},{s:19,f:16,t:26},{s:48,f:4,t:4},{s:2,f:186,t:186},{s:57,f:22,t:23},{s:89,f:27,t:30},full(93),full(94)]}
 ];
 const PROFILES={
-  adult:{name:"Adult",min:{fajr_new:30,morning_review:20,asr_older_review:30,maghrib_calm:15,bedtime:25},rep:7},
-  teen:{name:"Teen (13–17)",min:{fajr_new:25,morning_review:15,asr_older_review:25,maghrib_calm:10,bedtime:15},rep:6},
+  adult:{name:"Adult",min:{fajr_new:30,morning_review:20,asr_older_review:30,maghrib_calm:15,bedtime:28},rep:7},
+  teen:{name:"Teen (13–17)",min:{fajr_new:25,morning_review:15,asr_older_review:25,maghrib_calm:10,bedtime:28},rep:6},
   child:{name:"Child (6–12)",min:{fajr_new:15,morning_review:10,asr_older_review:10,maghrib_calm:5,bedtime:10},rep:5}
 };
 const BLOCK_DEFS=[
-  {key:"fajr_new",name:"New ayat (sabaq)",anchor:"After Fajr",time:"05:15",reciter:"hifz"},
+  {key:"fajr_new",name:"New ayat (sabaq)",anchor:"After Fajr",time:"05:15",reciter:"sabaq"},
   {key:"morning_review",name:"Recent review",anchor:"Morning",time:"07:00",reciter:"hifz"},
   {key:"asr_older_review",name:"Older review / listen ahead",anchor:"After Asr",time:"15:45",reciter:"hifz"},
   {key:"maghrib_calm",name:"Calm and mood",anchor:"After Maghrib",time:"18:00",reciter:"calm"},
@@ -224,15 +224,23 @@ const todayStr=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padS
 function defaults(){
   return {
     name:"", lang:"en", arForm:"m", emoji:true, profile:"adult",
-    startDate:todayStr(), hifzReciter:"Husary_Muallim_128kbps", calmReciter:"Alafasy_128kbps",
+    startDate:todayStr(), sabaqReciter:"Husary_Muallim_128kbps", hifzReciter:"Husary_128kbps", calmReciter:"Alafasy_128kbps",
     labelsOn:S.labels.filter(l=>l.default).map(l=>l.key), customLabels:[],
     blocks:BLOCK_DEFS.map(b=>({key:b.key,time:b.time,minutes:PROFILES.adult.min[b.key],on:true,days:[0,1,2,3,4,5,6],mode:"standard",items:[],repeat:PROFILES.adult.rep})),
     fired:{}, lastActive:todayStr()
   };
 }
 let st=defaults();
-try{const raw=localStorage.getItem("hifz-companion");if(raw){const o=JSON.parse(raw);st={...st,...o};}}catch(e){}
-function save(){try{localStorage.setItem("hifz-companion",JSON.stringify(st));}catch(e){}}
+try{const raw=localStorage.getItem("amana");if(raw){const o=JSON.parse(raw);st={...st,...o};
+  // Bedtime grew from 25 (adult) / 15 (teen) to 28 minutes; update saved lengths still on the old default.
+  if(!o.minutesV){const old={adult:25,teen:15}[st.profile];const bt=st.blocks.find(b=>b.key==="bedtime");
+    if(bt&&bt.minutes===old)bt.minutes=PROFILES[st.profile].min.bedtime; st.minutesV=1;}}}catch(e){}
+// The planned daily total for this listener: adult 123, teen 103, child 50 minutes.
+const dailyLimit=()=>Object.values(PROFILES[st.profile].min).reduce((a,m)=>a+m,0);
+// Inside the iOS app, playback and reminders are handed to native code through this message handler.
+const NATIVE=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.amana;
+function native(msg){try{NATIVE.postMessage(msg);}catch(e){}}
+function save(){try{localStorage.setItem("amana",JSON.stringify(st));}catch(e){} if(NATIVE)scheduleSoon();}
 
 /* ---------- helpers ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -274,9 +282,12 @@ function blockContent(b,date=new Date()){
         ?{items:Array.from({length:13},(_,i)=>full(78+i)),rep:1,whole:1,note:"Listen ahead: Juz 30, An-Naba' to Al-Balad"}
         :{items:Array.from({length:24},(_,i)=>full(91+i)),rep:1,whole:1,note:"Listen ahead: Juz 30, Ash-Shams to An-Nas"};
     case "maghrib_calm":{
-      const c=CALM[Math.floor(dayNum(date)/7)%4];
+      const wkFromStart=Math.floor((dayNum(date)-dayNum(new Date(st.startDate+"T00:00")))/7);
+      const c=CALM[((wkFromStart%4)+4)%4];
       return {items:c.items,rep:1,whole:1,note:`Calm week: ${c.name}`};}
     case "bedtime":{
+      // Fixed order (adult/teen): Ayat al-Kursi (2:255), Al-Baqarah 285–286, Al-Ikhlas, Al-Falaq
+      // and An-Nas three times, Al-Mulk, As-Sajdah, Al-Kafirun, then this week's sabaq.
       const quls=[full(112),full(113),full(114)];
       const items=st.profile==="child"
         ?[{s:2,f:255,t:255},{s:2,f:285,t:286},...quls,...quls,...quls]
@@ -326,7 +337,7 @@ function notifText(b,date=new Date()){
 }
 function notifHTML(n,when){
   return `<div class="notif" dir="${n.rtl?"rtl":"ltr"}">
-    <div class="app" dir="ltr"><b>HIFZ COMPANION</b><span>${esc(when)}</span></div>
+    <div class="app" dir="ltr"><b>AMANA</b><span>${esc(when)}</span></div>
     <div class="ttl">${esc(n.title)}</div>
     <div class="bdy">${esc(n.body)}</div>
     <button class="act" data-play-from-notif>${esc(n.button)}</button>
@@ -336,20 +347,87 @@ function notifHTML(n,when){
 /* ---------- player ---------- */
 const audio=document.getElementById("audio");
 let P={queue:[],i:0,block:null,started:0,cap:0,elapsed:0,playing:false,tick:null};
-function reciterFor(b){return BLOCK_DEFS.find(d=>d.key===b.key).reciter==="calm"?st.calmReciter:st.hifzReciter;}
+function reciterFor(b){const r=BLOCK_DEFS.find(d=>d.key===b.key).reciter;return r==="calm"?st.calmReciter:r==="sabaq"?st.sabaqReciter:st.hifzReciter;}
 function startBlock(idx){
   const b=st.blocks[idx]; const c=blockContent(b);
   P={queue:buildQueue(c),i:0,block:idx,elapsed:0,cap:b.minutes*60,playing:true,tick:null,folder:reciterFor(b),last:Date.now()};
   st.lastActive=todayStr(); st.fired[b.key]=todayStr(); save();
   document.getElementById("player").hidden=false; document.getElementById("pl-err").hidden=true;
-  audio.volume=1; loadTrack(); clearInterval(P.tick); P.tick=setInterval(tick,1000); renderToday();
+  if(NATIVE){nativePlay(b);renderToday();return;}
+  audio.volume=1; clearInterval(P.tick); P.tick=setInterval(tick,1000); renderToday();
+  // Unlock the audio element inside the tap, so it may still play after the spoken greeting.
+  P.greeting=true; audio.muted=true; audio.src=audioUrl(P.folder,P.queue[0].s,P.queue[0].a);
+  const u=audio.play(); if(u&&u.then)u.then(()=>{if(P.greeting)audio.pause();}).catch(()=>{}); else audio.pause();
+  const n=notifText(b); const run=P;
+  document.getElementById("pl-title").textContent=n.title;
+  speakGreeting(`${n.title}. ${n.body}`,()=>{
+    if(P!==run||P.block===null)return; P.greeting=false; audio.muted=false;
+    // Let the recitation rise in gently after the greeting.
+    audio.volume=0.3; loadTrack();
+    const fade=setInterval(()=>{ if(P!==run){clearInterval(fade);return;} audio.volume=Math.min(1,audio.volume+0.05); if(audio.volume>=1)clearInterval(fade); },150);
+  });
 }
+/* Read the block's greeting aloud, calm and clearly articulated, then call done once. */
+const VOICE_LANG={en:"en-GB",id:"id-ID",ar:"ar-SA"};
+// Preferred voices, best first: neural/natural voices articulate far more clearly than the basic ones.
+// English leans British (a softer, clearer accent for these greetings); male to sit with the male reciters.
+const CALM_VOICES={
+  en:["Ryan Online (Natural)","Thomas Online (Natural)","Daniel (Premium)","Daniel (Enhanced)","Daniel","Google UK English Male","Arthur","Microsoft George","Microsoft Ryan"],
+  id:["Ardi Online (Natural)","Google Bahasa Indonesia","Microsoft Andika","Damayanti"],
+  ar:["Hamed Online (Natural)","Shakir Online (Natural)","Majed (Premium)","Majed (Enhanced)","Majed","Maged","Tarik","Microsoft Naayf","Google العربية"]
+};
+const GREET={rate:0.88,pitch:0.95,volume:0.9,pause:700,tail:1200};
+function calmVoice(){
+  const lang=VOICE_LANG[st.lang]||"en-GB"; const all=speechSynthesis.getVoices();
+  const inLang=all.filter(v=>v.lang.replace("_","-").toLowerCase().startsWith(lang.slice(0,2)));
+  for(const name of CALM_VOICES[st.lang]||[]){const v=inLang.find(x=>x.name.includes(name));if(v)return v;}
+  // Otherwise: a high-quality voice, then the preferred accent, then anything in the language.
+  const score=v=>(/natural|neural|premium|enhanced/i.test(v.name)?4:0)+(v.lang.replace("_","-")===lang?2:0)+(v.localService?1:0);
+  return inLang.sort((a,b)=>score(b)-score(a))[0]||null;
+}
+// Spell Arabic words and ranges the way a speech voice will say them clearly.
+const SAY={
+  en:[[/Assalamu'alaikum/gi,"Assalaamu alaikum"],[/Sabahul khair/gi,"Sabaahul khair"],[/Bismillah/gi,"Bismillaah"],[/\bAl-/g,"Al "],[/Ayat al-Kursi/gi,"Aayatul Kursi"],[/Quran/g,"Qur-aan"]],
+  id:[[/Assalamu'alaikum/gi,"Assalamu alaikum"],[/Sabahul khair/gi,"Sabahul khair"],[/\bAl-/g,"Al "]],
+  ar:[]
+};
+const RANGE_WORD={en:" to ",id:" sampai ",ar:" إلى "};
+function speechText(text){
+  text=text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,"");
+  for(const [re,to] of SAY[st.lang]||[])text=text.replace(re,to);
+  return text.replace(/(\d)\s*[–-]\s*(\d)/g,"$1"+(RANGE_WORD[st.lang]||" to ")+"$2").replace(/\s+([.,!?،؟])/g,"$1").replace(/\s{2,}/g," ").trim();
+}
+// Chrome loads its voice list late; ask once early so it is ready by the first tap.
+try{ if("speechSynthesis" in window){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); } }catch(e){}
+function speakGreeting(text,done){
+  let called=false; const once=()=>{if(called)return;called=true;P.greeting=false;done();};
+  if(!("speechSynthesis" in window)){once();return;}
+  text=speechText(text);
+  // One phrase at a time with a breath between, like the pause between ayat.
+  const phrases=text.split(/(?<=[.!?؟])\s+/).map(x=>x.trim()).filter(Boolean);
+  const voice=calmVoice(); const lang=voice?voice.lang:(VOICE_LANG[st.lang]||"en-GB");
+  let k=0;
+  const next=()=>{
+    if(called)return;
+    if(k>=phrases.length){setTimeout(once,GREET.tail);return;}
+    const utt=new SpeechSynthesisUtterance(phrases[k++]);
+    utt.lang=lang; if(voice)utt.voice=voice;
+    utt.rate=GREET.rate; utt.pitch=GREET.pitch; utt.volume=GREET.volume;
+    utt.onend=()=>setTimeout(next,GREET.pause); utt.onerror=once;
+    speechSynthesis.speak(utt);
+  };
+  // Some browsers never fire onend; move on after a generous estimate.
+  const words=text.split(/\s+/).length;
+  setTimeout(once,5000+words*700/GREET.rate+phrases.length*GREET.pause);
+  P.greeting=true; speechSynthesis.cancel(); next();
+}
+function trackTitle(t){return t.basmala?`Basmala · ${SURAH[t.of-1][0]}`:t.opening?`Opening · Al-Fatihah 1:${t.a}`:`${SURAH[t.s-1][0]} ${t.s}:${t.a}`;}
 function loadTrack(){
   const t=P.queue[P.i]; if(!t){finish();return;}
   audio.src=audioUrl(P.folder,t.s,t.a);
   const p=audio.play(); if(p&&p.catch)p.catch(()=>{});
   const b=st.blocks[P.block];
-  document.getElementById("pl-title").textContent=t.basmala?`Basmala · ${SURAH[t.of-1][0]}`:t.opening?`Opening · Al-Fatihah 1:${t.a}`:`${SURAH[t.s-1][0]} ${t.s}:${t.a}`;
+  document.getElementById("pl-title").textContent=trackTitle(t);
   updateSub();
   try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:document.getElementById("pl-title").textContent,artist:RECITERS.find(r=>r[0]===P.folder)[1],album:BLOCK_DEFS.find(d=>d.key===b.key).name}); } }catch(e){}
   const n=P.queue[P.i+1]; if(n){const pre=new Audio();pre.preload="auto";pre.src=audioUrl(P.folder,n.s,n.a);}
@@ -380,12 +458,14 @@ audio.addEventListener("error",()=>{
 });
 document.getElementById("pl-toggle").onclick=()=>{
   if(P.block===null)return;
+  if(NATIVE){ if(P.done)startBlock(P.block); else native({type:"control",action:"toggle"}); return; }
+  if(P.greeting){speechSynthesis.cancel();return;}
   if(audio.paused){ if(!P.queue[P.i]){startBlock(P.block);return;} audio.play().catch(()=>{}); P.playing=true; document.getElementById("pl-toggle").textContent="❚❚"; document.getElementById("pl-toggle").setAttribute("aria-label","Pause"); }
   else { audio.pause(); document.getElementById("pl-toggle").textContent="▶"; document.getElementById("pl-toggle").setAttribute("aria-label","Play"); }
 };
-document.getElementById("pl-next").onclick=()=>{if(P.i<P.queue.length-1){P.i++;loadTrack();}};
-document.getElementById("pl-prev").onclick=()=>{if(P.i>0){P.i--;loadTrack();}};
-document.getElementById("pl-stop").onclick=()=>{audio.pause();clearInterval(P.tick);P.block=null;document.getElementById("player").hidden=true;renderToday();};
+document.getElementById("pl-next").onclick=()=>{if(NATIVE){native({type:"control",action:"next"});return;}if(P.i<P.queue.length-1){P.i++;loadTrack();}};
+document.getElementById("pl-prev").onclick=()=>{if(NATIVE){native({type:"control",action:"prev"});return;}if(P.i>0){P.i--;loadTrack();}};
+document.getElementById("pl-stop").onclick=()=>{if(NATIVE)native({type:"control",action:"stop"});try{speechSynthesis.cancel();}catch(e){}audio.pause();audio.muted=false;clearInterval(P.tick);P.block=null;document.getElementById("player").hidden=true;renderToday();};
 try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("nexttrack",()=>document.getElementById("pl-next").click()); navigator.mediaSession.setActionHandler("previoustrack",()=>document.getElementById("pl-prev").click()); } }catch(e){}
 
 /* ---------- Today ---------- */
@@ -415,9 +495,9 @@ function renderToday(){
       ${notifHTML(n,"now")}
     </div>
     <div class="budget">
-      <div class="row" style="justify-content:space-between"><span class="eyebrow">Today's listening</span><span class="small" style="font-variant-numeric:tabular-nums">${total} of 120 min</span></div>
-      <div class="bar ${total>120?"over":""}"><i style="width:${Math.min(100,total/120*100)}%"></i></div>
-      ${total>120?`<p class="small" style="color:var(--warn)">Over the 2-hour daily limit. Shorten a block in Schedule.</p>`:""}
+      <div class="row" style="justify-content:space-between"><span class="eyebrow">Today's listening</span><span class="small" style="font-variant-numeric:tabular-nums">${total} of ${dailyLimit()} min</span></div>
+      <div class="bar ${total>dailyLimit()?"over":""}"><i style="width:${Math.min(100,total/dailyLimit()*100)}%"></i></div>
+      ${total>dailyLimit()?`<p class="small" style="color:var(--warn)">Over the ${dailyLimit()}-minute daily plan. Shorten a block in Schedule.</p>`:""}
     </div>
     <div class="blocks">
       ${st.blocks.map((b,i)=>{
@@ -440,7 +520,7 @@ function renderToday(){
           </div>
         </div>`;}).join("")}
     </div>
-    <p class="note">Reminders fire while this page is open. The phone app will fire them with the screen locked. Recitation streams per ayah from EveryAyah.</p>
+    <p class="note">${NATIVE?"Reminders arrive at each block's time, even with the app closed.":"Reminders fire while this page is open. The phone app will fire them with the screen locked."} Recitation streams per ayah from EveryAyah.</p>
   </div>`;
   el.querySelectorAll("[data-play]").forEach(x=>x.onclick=()=>startBlock(+x.dataset.play));
   el.querySelectorAll("[data-preview]").forEach(x=>x.onclick=()=>showToast(+x.dataset.preview));
@@ -483,8 +563,8 @@ function renderSchedule(){
   const total=st.blocks.filter(b=>b.on).reduce((a,b)=>a+Number(b.minutes||0),0);
   el.innerHTML=`<div class="wrap" style="padding-top:8px">
     <div class="budget">
-      <div class="row" style="justify-content:space-between"><h2>Daily blocks</h2><span class="small" style="font-variant-numeric:tabular-nums">${total} of 120 min</span></div>
-      <div class="bar ${total>120?"over":""}"><i style="width:${Math.min(100,total/120*100)}%"></i></div>
+      <div class="row" style="justify-content:space-between"><h2>Daily blocks</h2><span class="small" style="font-variant-numeric:tabular-nums">${total} of ${dailyLimit()} min</span></div>
+      <div class="bar ${total>dailyLimit()?"over":""}"><i style="width:${Math.min(100,total/dailyLimit()*100)}%"></i></div>
     </div>
     ${st.blocks.map((b,i)=>{
       const def=BLOCK_DEFS.find(d=>d.key===b.key);
@@ -556,7 +636,8 @@ function renderLabels(){
 function renderSettings(){
   const el=document.getElementById("tab-settings");
   let perm="Not supported in this browser";
-  try{if("Notification" in window)perm={granted:"Allowed",denied:"Blocked by the browser",default:"Not asked yet"}[Notification.permission];}catch(e){}
+  if(NATIVE)perm=nativePerm;
+  else try{if("Notification" in window)perm={granted:"Allowed",denied:"Blocked by the browser",default:"Not asked yet"}[Notification.permission];}catch(e){}
   el.innerHTML=`<div class="wrap" style="padding-top:8px">
     <div class="panel">
       <h3>You</h3>
@@ -564,7 +645,7 @@ function renderSettings(){
         <div class="field" style="flex:1"><label for="nm">Name (optional)</label><input type="text" id="nm" value="${esc(st.name)}" maxlength="30" placeholder="Shown on some days instead of the label"></div>
         <div class="field"><label for="pf">Listener</label><select id="pf">${Object.entries(PROFILES).map(([k,v])=>`<option value="${k}" ${st.profile===k?"selected":""}>${v.name}</option>`).join("")}</select></div>
       </div>
-      <p class="small muted">Changing the listener resets block lengths to that profile: adult 120, teen 90, child 50 minutes a day.</p>
+      <p class="small muted">Changing the listener resets block lengths to that profile: adult 123, teen 103, child 50 minutes a day.</p>
     </div>
     <div class="panel">
       <h3>Plan progress</h3>
@@ -580,13 +661,14 @@ function renderSettings(){
         <div class="field"><label for="af">Arabic address form</label><select id="af"><option value="m" ${st.arForm==="m"?"selected":""}>Male</option><option value="f" ${st.arForm==="f"?"selected":""}>Female</option></select></div>
         <label class="switch"><input type="checkbox" id="em" ${st.emoji?"checked":""}> Emoji</label>
       </div>
-      <div class="row"><button class="btn" type="button" id="perm">Allow browser notifications</button><span class="small muted">Status: ${esc(perm)}</span></div>
+      <div class="row"><button class="btn" type="button" id="perm">${NATIVE?"Allow notifications":"Allow browser notifications"}</button><span class="small muted">Status: ${esc(perm)}</span></div>
     </div>
     <div class="panel">
       <h3>Reciters</h3>
       <p class="small muted">Keep one hifz reciter for years: the melody helps you remember.</p>
       <div class="row">
-        <div class="field"><label for="rh">Hifz blocks</label><select id="rh">${RECITERS.map(r=>`<option value="${r[0]}" ${st.hifzReciter===r[0]?"selected":""}>${esc(r[1])}</option>`).join("")}</select></div>
+        <div class="field"><label for="rs">New ayat (slow teaching style)</label><select id="rs">${RECITERS.map(r=>`<option value="${r[0]}" ${st.sabaqReciter===r[0]?"selected":""}>${esc(r[1])}</option>`).join("")}</select></div>
+        <div class="field"><label for="rh">Recent and older review</label><select id="rh">${RECITERS.map(r=>`<option value="${r[0]}" ${st.hifzReciter===r[0]?"selected":""}>${esc(r[1])}</option>`).join("")}</select></div>
         <div class="field"><label for="rc">Calm and bedtime</label><select id="rc">${RECITERS.map(r=>`<option value="${r[0]}" ${st.calmReciter===r[0]?"selected":""}>${esc(r[1])}</option>`).join("")}</select></div>
       </div>
     </div>
@@ -602,9 +684,10 @@ function renderSettings(){
   el.querySelector("#lg").onchange=e=>{st.lang=e.target.value;save();};
   el.querySelector("#af").onchange=e=>{st.arForm=e.target.value;save();};
   el.querySelector("#em").onchange=e=>{st.emoji=e.target.checked;save();};
+  el.querySelector("#rs").onchange=e=>{st.sabaqReciter=e.target.value;save();};
   el.querySelector("#rh").onchange=e=>{st.hifzReciter=e.target.value;save();};
   el.querySelector("#rc").onchange=e=>{st.calmReciter=e.target.value;save();};
-  el.querySelector("#perm").onclick=async()=>{try{await Notification.requestPermission();}catch(e){}renderSettings();};
+  el.querySelector("#perm").onclick=async()=>{if(NATIVE){native({type:"requestPermission"});return;}try{await Notification.requestPermission();}catch(e){}renderSettings();};
   el.querySelector("#reset").onclick=()=>{
     const row=el.querySelector("#resetrow");
     row.innerHTML=`<span class="small">Reset everything?</span><button class="btn danger" type="button" id="yes">Yes, reset</button><button class="btn" type="button" id="no">Cancel</button>`;
@@ -612,6 +695,60 @@ function renderSettings(){
     row.querySelector("#no").onclick=()=>renderSettings();
   };
 }
+
+/* ---------- iOS app bridge ---------- */
+let nativePerm="Not asked yet";
+function nativePlay(b){
+  const n=notifText(b); const def=BLOCK_DEFS.find(d=>d.key===b.key);
+  P.greeting=true; P.done=false;
+  document.getElementById("pl-title").textContent=n.title;
+  native({type:"play",
+    tracks:P.queue.map(t=>({url:audioUrl(P.folder,t.s,t.a),title:trackTitle(t)})),
+    cap:P.cap, fadeOut:b.key==="bedtime", album:def.name, artist:RECITERS.find(r=>r[0]===P.folder)[1],
+    greeting:{text:speechText(`${n.title}. ${n.body}`),lang:VOICE_LANG[st.lang]||"en-GB",voices:CALM_VOICES[st.lang]||[],
+      rate:GREET.rate,pitch:GREET.pitch,volume:GREET.volume,pause:GREET.pause,tail:GREET.tail}});
+}
+// Reminders for the next 7 days, rebuilt whenever settings change (iOS keeps at most 64 pending).
+var scheduleTimer=null;
+function scheduleSoon(){clearTimeout(scheduleTimer);scheduleTimer=setTimeout(nativeSchedule,400);}
+function nativeSchedule(){
+  const items=[]; const now=new Date();
+  for(let d=0;d<7;d++){
+    const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
+    st.blocks.forEach((b,i)=>{
+      if(!b.on||!b.days.includes(day.getDay()))return;
+      const [h,m]=b.time.split(":").map(Number); const at=new Date(day.getFullYear(),day.getMonth(),day.getDate(),h,m);
+      if(at<=now)return;
+      const n=notifText(b,at);
+      items.push({id:`block-${b.key}-${todayStr(day)}`,year:at.getFullYear(),month:at.getMonth()+1,day:at.getDate(),hour:h,minute:m,
+        title:n.title,body:n.body,button:n.button,block:i});
+    });
+  }
+  native({type:"schedule",items});
+}
+// Called by the app: playback state, notification taps, permission status.
+window.amanaNative={
+  state(s){
+    if(P.block===null)return;
+    P.i=s.i; P.elapsed=s.elapsed; P.playing=s.playing; P.greeting=s.greeting; P.done=!!s.done;
+    const tg=document.getElementById("pl-toggle");
+    tg.textContent=s.playing||s.greeting?"❚❚":"▶"; tg.setAttribute("aria-label",s.playing||s.greeting?"Pause":"Play");
+    if(s.error){const e=document.getElementById("pl-err");e.hidden=false;e.textContent="The recitation couldn't load. Check your internet connection.";}
+    if(s.done){finish(s.message||undefined);return;}
+    if(!s.greeting&&P.queue[P.i])document.getElementById("pl-title").textContent=trackTitle(P.queue[P.i]);
+    updateSub();
+  },
+  openBlock(i,start){
+    document.querySelector('nav.tabs button[data-tab="today"]').click();
+    if(start)startBlock(i); else showToast(i);
+  },
+  permission(p){
+    nativePerm={granted:"Allowed",denied:"Turned off in iOS Settings",default:"Not asked yet"}[p]||p;
+    if(p==="granted")scheduleSoon();
+    if(!document.getElementById("tab-settings").hidden)renderSettings();
+  }
+};
+document.addEventListener("visibilitychange",()=>{if(NATIVE&&!document.hidden){scheduleSoon();renderToday();}});
 
 /* ---------- tabs ---------- */
 const renderers={today:renderToday,schedule:renderSchedule,labels:renderLabels,settings:renderSettings};
@@ -621,6 +758,7 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{
   renderers[b.dataset.tab](); window.scrollTo({top:0});
 });
 renderToday();
+if(NATIVE){native({type:"ready"});scheduleSoon();}
 </script>
 
 </body>

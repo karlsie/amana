@@ -1,0 +1,35 @@
+# Generate the Xcode project with:  cd ios && xcodegen
+name: Amana
+options:
+  bundleIdPrefix: com.karlsie
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Amana:
+    type: application
+    platform: iOS
+    sources:
+      - path: Amana
+      # The app shows the same page as the web version; edit ../index.html and rebuild.
+      - path: ../index.html
+        buildPhase: resources
+    info:
+      path: Amana/Info.plist
+      properties:
+        CFBundleDisplayName: Amana
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.karlsie.amana
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        # Set your Apple developer team here or in Xcode (Signing & Capabilities).
+        DEVELOPMENT_TEAM: KX3A5G6N62

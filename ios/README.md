@@ -1,0 +1,45 @@
+# Amana for iOS
+
+A native iPhone app around the same page as the web version (`../index.html`).
+The page provides the screens, the plan and the greeting text. Native code handles
+the parts a web page can't do reliably on iPhone:
+
+- **Playback with the screen locked:** the spoken greeting, then each ayah, with lock-screen and headphone controls. It stops at the block's time limit, and bedtime fades out at the end.
+- **Reminders at each block's time**, even when the app is closed. The "Bismillah ▶" button on a reminder starts that block straight away.
+- **Spoken greeting** with the iPhone's built-in voices, choosing Premium or Enhanced voices first.
+
+## Build and run
+
+1. Install Xcode from the App Store.
+2. Generate the project, which needs [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):
+   ```sh
+   cd ios && xcodegen
+   ```
+3. Open `Amana.xcodeproj`. Under **Signing & Capabilities**, choose your team, and change the bundle ID (`com.karlsie.amana`) if needed.
+4. Run on an iPhone. Background audio and reminders are best tested on a real device, not the simulator.
+
+`index.html` is copied into the app when it's built, so after you edit it, build again.
+
+## How the page and the app talk
+
+| Page → app (`window.webkit.messageHandlers.amana`) | What it does |
+| --- | --- |
+| `ready` | The page has loaded; the app asks for notification permission on first launch |
+| `play` | Starts a block with its tracks, time limit, greeting text and voice settings |
+| `control` | `toggle`, `next`, `prev` or `stop` from the page's player bar |
+| `schedule` | The next 7 days of reminders; these replace any already scheduled |
+| `requestPermission` | The **Allow notifications** button in Settings |
+
+| App → page (`window.amanaNative`) | What it does |
+| --- | --- |
+| `state({i, elapsed, playing, greeting, done, message, error})` | Updates the player bar |
+| `openBlock(index, start)` | A reminder was tapped |
+| `permission("granted" \| "denied" \| "default")` | Shows the status in Settings |
+
+In a normal browser none of this exists, so the page uses its own audio and reminders as before.
+
+## Limits
+
+- Reminders are scheduled 7 days ahead and refreshed whenever the app is opened. If the app isn't opened for a week, they stop until the next launch.
+- Recitation streams from everyayah.com, so it needs an internet connection.
+- Saved settings live in the app's web storage. Deleting the app clears them.

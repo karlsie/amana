@@ -33,7 +33,7 @@
 			isa = PBXGroup;
 			children = (
 				DBE47066936026E10BE09702 /* Amana */,
-				99BD41D3D66DDAEC0F8AFAB9 /* hifz-companion */,
+				99BD41D3D66DDAEC0F8AFAB9 /* Web */,
 				0A0A77184BE28F2FB2E91995 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,12 +46,12 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		99BD41D3D66DDAEC0F8AFAB9 /* hifz-companion */ = {
+		99BD41D3D66DDAEC0F8AFAB9 /* Web */ = {
 			isa = PBXGroup;
 			children = (
 				489C2DCD87B98286DA1B01BA /* index.html */,
 			);
-			name = "hifz-companion";
+			name = Web;
 			path = ..;
 			sourceTree = "<group>";
 		};

@@ -193,10 +193,10 @@ const audioUrl=(folder,s,a)=>`https://everyayah.com/data/${folder}/${String(s).p
 
 /* ---------- the 12-week starting plan (from Al-Fatihah) ---------- */
 const full=s=>({s,f:1,t:SURAH[s-1][2]});
-const CHILD_PLAN=[[full(114),full(113)],[full(112),full(111)],[full(110),full(109)],[full(108),full(107)],[full(106),full(105)],[full(104),full(103)],[full(102)],[{s:2,f:255,t:255}],[full(101)],[full(100)],[full(99),full(97)],[{s:2,f:285,t:286}]];
+const BASE_WEEKS=[[full(114),full(113)],[full(112),full(111)],[full(110),full(109)],[full(108),full(107)],[full(106),full(105)],[full(104),full(103)],[full(102)],[{s:2,f:255,t:255}],[full(101)],[full(100)],[full(99),full(97)],[{s:2,f:285,t:286}]];
 const ADULT_PLAN=[
-  [...CHILD_PLAN[0],...CHILD_PLAN[1]],[...CHILD_PLAN[2],...CHILD_PLAN[3]],[...CHILD_PLAN[4],...CHILD_PLAN[5]],
-  [...CHILD_PLAN[6],...CHILD_PLAN[7]],[...CHILD_PLAN[8],...CHILD_PLAN[9]],[...CHILD_PLAN[10],...CHILD_PLAN[11]],
+  [...BASE_WEEKS[0],...BASE_WEEKS[1]],[...BASE_WEEKS[2],...BASE_WEEKS[3]],[...BASE_WEEKS[4],...BASE_WEEKS[5]],
+  [...BASE_WEEKS[6],...BASE_WEEKS[7]],[...BASE_WEEKS[8],...BASE_WEEKS[9]],[...BASE_WEEKS[10],...BASE_WEEKS[11]],
   [full(98)],[full(96)],[full(95)],[full(94)],[full(93)],[]
 ];
 const CALM=[
@@ -205,11 +205,8 @@ const CALM=[
   {name:"Hope after loss",items:[{s:12,f:83,t:101},{s:21,f:83,t:88},{s:20,f:25,t:28},{s:9,f:40,t:40},{s:3,f:139,t:139},{s:3,f:173,t:173},full(93)]},
   {name:"Safety and trust",items:[{s:28,f:7,t:13},{s:19,f:16,t:26},{s:48,f:4,t:4},{s:2,f:186,t:186},{s:57,f:22,t:23},{s:89,f:27,t:30},full(93),full(94)]}
 ];
-const PROFILES={
-  adult:{name:"Adult",min:{fajr_new:30,morning_review:20,asr_older_review:30,maghrib_calm:15,bedtime:28},rep:7},
-  teen:{name:"Teen (13–17)",min:{fajr_new:25,morning_review:15,asr_older_review:25,maghrib_calm:10,bedtime:28},rep:6},
-  child:{name:"Child (6–12)",min:{fajr_new:15,morning_review:10,asr_older_review:10,maghrib_calm:5,bedtime:10},rep:5}
-};
+// Minutes per block (123 a day in total) and how many times each new ayah repeats.
+const PROFILE={min:{fajr_new:30,morning_review:20,asr_older_review:30,maghrib_calm:15,bedtime:28},rep:7};
 const BLOCK_DEFS=[
   {key:"fajr_new",name:"New ayat (sabaq)",anchor:"After Fajr",time:"05:15",reciter:"sabaq"},
   {key:"morning_review",name:"Recent review",anchor:"Morning",time:"07:00",reciter:"hifz"},
@@ -223,20 +220,23 @@ const DAY_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const todayStr=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 function defaults(){
   return {
-    name:"", lang:"en", arForm:"m", emoji:true, profile:"adult",
+    name:"", lang:"en", arForm:"m", emoji:true,
     startDate:todayStr(), sabaqReciter:"Husary_Muallim_128kbps", hifzReciter:"Husary_128kbps", calmReciter:"Alafasy_128kbps",
     labelsOn:S.labels.filter(l=>l.default).map(l=>l.key), customLabels:[],
-    blocks:BLOCK_DEFS.map(b=>({key:b.key,time:b.time,minutes:PROFILES.adult.min[b.key],on:true,days:[0,1,2,3,4,5,6],mode:"standard",items:[],repeat:PROFILES.adult.rep})),
+    blocks:BLOCK_DEFS.map(b=>({key:b.key,time:b.time,minutes:PROFILE.min[b.key],on:true,days:[0,1,2,3,4,5,6],mode:"standard",items:[],repeat:PROFILE.rep})),
     fired:{}, lastActive:todayStr()
   };
 }
 let st=defaults();
 try{const raw=localStorage.getItem("amana");if(raw){const o=JSON.parse(raw);st={...st,...o};
-  // Bedtime grew from 25 (adult) / 15 (teen) to 28 minutes; update saved lengths still on the old default.
-  if(!o.minutesV){const old={adult:25,teen:15}[st.profile];const bt=st.blocks.find(b=>b.key==="bedtime");
-    if(bt&&bt.minutes===old)bt.minutes=PROFILES[st.profile].min.bedtime; st.minutesV=1;}}}catch(e){}
-// The planned daily total for this listener: adult 123, teen 103, child 50 minutes.
-const dailyLimit=()=>Object.values(PROFILES[st.profile].min).reduce((a,m)=>a+m,0);
+  // Bedtime grew from 25 to 28 minutes; update saved lengths still on the old default.
+  if(!o.minutesV){const bt=st.blocks.find(b=>b.key==="bedtime");
+    if(bt&&bt.minutes===25)bt.minutes=PROFILE.min.bedtime; st.minutesV=1;}
+  // The teen and child profiles were removed: move anyone still on them to the standard lengths.
+  if(o.profile&&o.profile!=="adult")st.blocks.forEach(b=>{b.minutes=PROFILE.min[b.key];b.repeat=PROFILE.rep;});
+  delete st.profile;}}catch(e){}
+// The planned daily total: 123 minutes.
+const dailyLimit=()=>Object.values(PROFILE.min).reduce((a,m)=>a+m,0);
 // Inside the iOS app, playback and reminders are handed to native code through this message handler.
 const NATIVE=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.amana;
 function native(msg){try{NATIVE.postMessage(msg);}catch(e){}}
@@ -258,7 +258,7 @@ function listText(items,lang=st.lang,max=3){
   const names=items.map(i=>itemText(i,lang));
   return names.length>max?names.slice(0,max).join(sep)+"…":names.join(sep);
 }
-function plan(){return st.profile==="adult"?ADULT_PLAN:CHILD_PLAN;}
+function plan(){return ADULT_PLAN;}
 function memorizedSoFar(week){
   const out=[full(1)];
   plan().slice(0,week).forEach(w=>w.forEach(i=>out.push(i)));
@@ -267,7 +267,7 @@ function memorizedSoFar(week){
 
 /* ---------- what each block plays today ---------- */
 function blockContent(b,date=new Date()){
-  const P=PROFILES[st.profile]; const wk=planWeek(); const dow=date.getDay();
+  const P=PROFILE; const wk=planWeek(); const dow=date.getDay();
   if(b.mode==="custom")return {items:b.items,rep:b.repeat||1,whole:1,note:"Custom"};
   const thisWeek=plan()[wk-1].length?plan()[wk-1]:memorizedSoFar(wk);
   switch(b.key){
@@ -286,13 +286,11 @@ function blockContent(b,date=new Date()){
       const c=CALM[((wkFromStart%4)+4)%4];
       return {items:c.items,rep:1,whole:1,note:`Calm week: ${c.name}`};}
     case "bedtime":{
-      // Fixed order (adult/teen): Ayat al-Kursi (2:255), Al-Baqarah 285–286, Al-Ikhlas, Al-Falaq
+      // Fixed order: Ayat al-Kursi (2:255), Al-Baqarah 285–286, Al-Ikhlas, Al-Falaq
       // and An-Nas three times, Al-Mulk, As-Sajdah, Al-Kafirun, then this week's sabaq.
       const quls=[full(112),full(113),full(114)];
-      const items=st.profile==="child"
-        ?[{s:2,f:255,t:255},{s:2,f:285,t:286},...quls,...quls,...quls]
-        :[{s:2,f:255,t:255},{s:2,f:285,t:286},...quls,...quls,...quls,full(67),full(32),full(109),...thisWeek];
-      return {items,rep:1,whole:1,note:st.profile==="child"?"Bedtime protection":"Sunnah bedtime list, then today's ayat"};}
+      const items=[{s:2,f:255,t:255},{s:2,f:285,t:286},...quls,...quls,...quls,full(67),full(32),full(109),...thisWeek];
+      return {items,rep:1,whole:1,note:"Sunnah bedtime list, then today's ayat"};}
   }
 }
 function buildQueue(c){
@@ -643,9 +641,7 @@ function renderSettings(){
       <h3>You</h3>
       <div class="row">
         <div class="field" style="flex:1"><label for="nm">Name (optional)</label><input type="text" id="nm" value="${esc(st.name)}" maxlength="30" placeholder="Shown on some days instead of the label"></div>
-        <div class="field"><label for="pf">Listener</label><select id="pf">${Object.entries(PROFILES).map(([k,v])=>`<option value="${k}" ${st.profile===k?"selected":""}>${v.name}</option>`).join("")}</select></div>
       </div>
-      <p class="small muted">Changing the listener resets block lengths to that profile: adult 123, teen 103, child 50 minutes a day.</p>
     </div>
     <div class="panel">
       <h3>Plan progress</h3>
@@ -679,7 +675,6 @@ function renderSettings(){
     </div>
   </div>`;
   el.querySelector("#nm").onchange=e=>{st.name=e.target.value.trim();save();};
-  el.querySelector("#pf").onchange=e=>{st.profile=e.target.value;const pr=PROFILES[st.profile];st.blocks.forEach(b=>{b.minutes=pr.min[b.key];b.repeat=pr.rep;});save();renderSettings();};
   el.querySelector("#wk").onchange=e=>{const w=+e.target.value;const d=new Date();d.setDate(d.getDate()-(w-1)*7);st.startDate=todayStr(d);save();};
   el.querySelector("#lg").onchange=e=>{st.lang=e.target.value;save();};
   el.querySelector("#af").onchange=e=>{st.arForm=e.target.value;save();};

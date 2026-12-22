@@ -9,23 +9,25 @@
 /* Begin PBXBuildFile section */
 		0C2778CE3DB00E1CC351B70C /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AE99566A2567E36DC48B44D /* Reminders.swift */; };
 		0D4D53E8BF40B85F9C32C9EB /* Bridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB467B6D80F3C84A266FD2C3 /* Bridge.swift */; };
+		2AEBA56EDE2904FB5E9546FF /* index.html in Resources */ = {isa = PBXBuildFile; fileRef = 1743ABD5FD0959182489A7E2 /* index.html */; };
+		4718A58211E454E52273276B /* Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2543FCBEBAAB7D50AB37D304 /* Location.swift */; };
 		69469440181A5A369541FD10 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A9B5BBE6D29608EFC6CD5D5 /* Assets.xcassets */; };
 		6C8481C977A3F5B259BB5FF3 /* AmanaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC1818B23510E6F169A6E01F /* AmanaApp.swift */; };
-		A2093479272DB650BA87E400 /* index.html in Resources */ = {isa = PBXBuildFile; fileRef = 489C2DCD87B98286DA1B01BA /* index.html */; };
 		CE01292F88A00CD70437CA74 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DFC31D1C993F2EF4291EC64 /* Player.swift */; };
 		D1FC507D01B8707F23FDCD8C /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FE6A7CA9217ECB0FE2D329C /* WebView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		0DFC31D1C993F2EF4291EC64 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
+		1743ABD5FD0959182489A7E2 /* index.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = index.html; sourceTree = "<group>"; };
+		2543FCBEBAAB7D50AB37D304 /* Location.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Location.swift; sourceTree = "<group>"; };
 		3AE99566A2567E36DC48B44D /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
-		489C2DCD87B98286DA1B01BA /* index.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = index.html; sourceTree = "<group>"; };
 		4A9B5BBE6D29608EFC6CD5D5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8FE6A7CA9217ECB0FE2D329C /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
 		9C3479712C094992372CE415 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		EC1818B23510E6F169A6E01F /* AmanaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmanaApp.swift; sourceTree = "<group>"; };
 		FB467B6D80F3C84A266FD2C3 /* Bridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge.swift; sourceTree = "<group>"; };
-		FD6D88181B89B96241707AD6 /* Amana.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Amana.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FD6D88181B89B96241707AD6 /* Amana.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Amana.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -33,7 +35,7 @@
 			isa = PBXGroup;
 			children = (
 				DBE47066936026E10BE09702 /* Amana */,
-				99BD41D3D66DDAEC0F8AFAB9 /* Web */,
+				4CF1A0A7D79A4C295B73C300 /* amana */,
 				0A0A77184BE28F2FB2E91995 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,12 +48,12 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		99BD41D3D66DDAEC0F8AFAB9 /* Web */ = {
+		4CF1A0A7D79A4C295B73C300 /* amana */ = {
 			isa = PBXGroup;
 			children = (
-				489C2DCD87B98286DA1B01BA /* index.html */,
+				1743ABD5FD0959182489A7E2 /* index.html */,
 			);
-			name = Web;
+			name = amana;
 			path = ..;
 			sourceTree = "<group>";
 		};
@@ -62,6 +64,7 @@
 				4A9B5BBE6D29608EFC6CD5D5 /* Assets.xcassets */,
 				FB467B6D80F3C84A266FD2C3 /* Bridge.swift */,
 				9C3479712C094992372CE415 /* Info.plist */,
+				2543FCBEBAAB7D50AB37D304 /* Location.swift */,
 				0DFC31D1C993F2EF4291EC64 /* Player.swift */,
 				3AE99566A2567E36DC48B44D /* Reminders.swift */,
 				8FE6A7CA9217ECB0FE2D329C /* WebView.swift */,
@@ -97,7 +100,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2730;
+				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					F17B349932D1FF45963246A4 = {
 						DevelopmentTeam = KX3A5G6N62;
@@ -130,7 +133,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				69469440181A5A369541FD10 /* Assets.xcassets in Resources */,
-				A2093479272DB650BA87E400 /* index.html in Resources */,
+				2AEBA56EDE2904FB5E9546FF /* index.html in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -143,6 +146,7 @@
 			files = (
 				6C8481C977A3F5B259BB5FF3 /* AmanaApp.swift in Sources */,
 				0D4D53E8BF40B85F9C32C9EB /* Bridge.swift in Sources */,
+				4718A58211E454E52273276B /* Location.swift in Sources */,
 				CE01292F88A00CD70437CA74 /* Player.swift in Sources */,
 				0C2778CE3DB00E1CC351B70C /* Reminders.swift in Sources */,
 				D1FC507D01B8707F23FDCD8C /* WebView.swift in Sources */,
@@ -159,8 +163,8 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = KX3A5G6N62;
 				INFOPLIST_FILE = Amana/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -208,10 +212,8 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = KX3A5G6N62;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -232,7 +234,6 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -246,8 +247,8 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = KX3A5G6N62;
 				INFOPLIST_FILE = Amana/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -295,10 +296,8 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = KX3A5G6N62;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -312,7 +311,6 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;

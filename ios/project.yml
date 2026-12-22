@@ -22,6 +22,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [audio]
         ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Amana uses your location to work out the prayer times where you are, so each listening block follows its prayer.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.karlsie.amana

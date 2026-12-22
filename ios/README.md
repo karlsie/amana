@@ -29,12 +29,14 @@ the parts a web page can't do reliably on iPhone:
 | `control` | `toggle`, `next`, `prev` or `stop` from the page's player bar |
 | `schedule` | The next 7 days of reminders; these replace any already scheduled |
 | `requestPermission` | The **Allow notifications** button in Settings |
+| `requestLocation({openSettings})` | The **Use my location** button; opens iOS Settings if location was turned off |
 
 | App → page (`window.amanaNative`) | What it does |
 | --- | --- |
 | `state({i, elapsed, playing, greeting, done, message, error})` | Updates the player bar |
 | `openBlock(index, start)` | A reminder was tapped |
 | `permission("granted" \| "denied" \| "default")` | Shows the status in Settings |
+| `location(lat, lng, name)` / `locationDenied()` | The device's location, for prayer times. The app asks on every launch and each time it returns to the front. |
 
 In a normal browser none of this exists, so the page uses its own audio and reminders as before.
 

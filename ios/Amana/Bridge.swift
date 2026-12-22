@@ -17,6 +17,7 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             pending.forEach(run)
             pending.removeAll()
             Reminders.requestIfUndecided()
+            Location.shared.request()
             Player.shared.sendState()
         case "play":
             Player.shared.play(body)
@@ -26,6 +27,8 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             Reminders.schedule(body["items"] as? [[String: Any]] ?? [])
         case "requestPermission":
             Reminders.requestPermission()
+        case "requestLocation":
+            Location.shared.request(openSettings: body["openSettings"] as? Bool ?? false)
         default:
             break
         }
@@ -45,6 +48,16 @@ final class Bridge: NSObject, WKScriptMessageHandler {
 
     func sendPermission(_ status: String) {
         call("window.amanaNative.permission(\"\(status)\")")
+    }
+
+    func sendLocation(latitude: Double, longitude: Double, name: String?) {
+        let nameJSON = name.flatMap { try? JSONSerialization.data(withJSONObject: $0, options: .fragmentsAllowed) }
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+        call("window.amanaNative.location(\(latitude),\(longitude),\(nameJSON))")
+    }
+
+    func sendLocationDenied() {
+        call("window.amanaNative.locationDenied()")
     }
 
     /// Runs JavaScript in the page; calls made before the page has loaded wait for it.

@@ -208,12 +208,22 @@ const CALM=[
 // Minutes per block (123 a day in total) and how many times each new ayah repeats.
 const PROFILE={min:{fajr_new:30,morning_review:20,asr_older_review:30,maghrib_calm:15,bedtime:28},rep:7};
 const BLOCK_DEFS=[
-  {key:"fajr_new",name:"New ayat (sabaq)",anchor:"After Fajr",time:"05:15",reciter:"sabaq"},
-  {key:"morning_review",name:"Recent review",anchor:"Morning",time:"07:00",reciter:"hifz"},
-  {key:"asr_older_review",name:"Older review / listen ahead",anchor:"After Asr",time:"15:45",reciter:"hifz"},
-  {key:"maghrib_calm",name:"Calm and mood",anchor:"After Maghrib",time:"18:00",reciter:"calm"},
-  {key:"bedtime",name:"Bedtime",anchor:"Before sleep",time:"21:00",reciter:"calm"}
+  {key:"fajr_new",name:"New ayat (sabaq)",anchor:"After Fajr",time:"05:15",reciter:"sabaq",prayer:"fajr",after:15},
+  {key:"morning_review",name:"Recent review",anchor:"After Dhuhr",time:"12:30",reciter:"hifz",prayer:"dhuhr",after:15},
+  {key:"asr_older_review",name:"Older review / listen ahead",anchor:"After Asr",time:"15:45",reciter:"hifz",prayer:"asr",after:15},
+  {key:"maghrib_calm",name:"Calm and mood",anchor:"After Maghrib",time:"18:00",reciter:"calm",prayer:"maghrib",after:15},
+  {key:"bedtime",name:"Bedtime",anchor:"After Isha",time:"21:00",reciter:"calm",prayer:"isha",after:30}
 ];
+const PRAYER_NAMES={fajr:"Fajr",sunrise:"Sunrise",dhuhr:"Dhuhr",asr:"Asr",maghrib:"Maghrib",isha:"Isha"};
+// Twilight angles for Fajr and Isha (ishaMin: a fixed number of minutes after Maghrib instead).
+const PRAYER_METHODS={
+  mwl:{name:"Muslim World League",fajr:18,isha:17},
+  isna:{name:"ISNA (North America)",fajr:15,isha:15},
+  egypt:{name:"Egyptian General Authority",fajr:19.5,isha:17.5},
+  makkah:{name:"Umm al-Qura, Makkah",fajr:18.5,ishaMin:90},
+  karachi:{name:"Karachi (University of Islamic Sciences)",fajr:18,isha:18},
+  kemenag:{name:"Kemenag Indonesia / MUIS / JAKIM",fajr:20,isha:18}
+};
 const DAY_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
 /* ---------- state ---------- */
@@ -223,8 +233,9 @@ function defaults(){
     name:"", lang:"en", arForm:"m", emoji:true,
     startDate:todayStr(), sabaqReciter:"Husary_Muallim_128kbps", hifzReciter:"Husary_128kbps", calmReciter:"Alafasy_128kbps",
     labelsOn:S.labels.filter(l=>l.default).map(l=>l.key), customLabels:[],
-    blocks:BLOCK_DEFS.map(b=>({key:b.key,time:b.time,minutes:PROFILE.min[b.key],on:true,days:[0,1,2,3,4,5,6],mode:"standard",items:[],repeat:PROFILE.rep})),
-    fired:{}, lastActive:todayStr()
+    blocks:BLOCK_DEFS.map(b=>({key:b.key,time:b.time,auto:true,minutes:PROFILE.min[b.key],on:true,days:[0,1,2,3,4,5,6],mode:"standard",items:[],repeat:PROFILE.rep})),
+    fired:{}, lastActive:todayStr(),
+    loc:null, prayerMethod:"mwl", asrFactor:1, prayerV:1
   };
 }
 let st=defaults();
@@ -234,7 +245,9 @@ try{const raw=localStorage.getItem("amana");if(raw){const o=JSON.parse(raw);st={
     if(bt&&bt.minutes===25)bt.minutes=PROFILE.min.bedtime; st.minutesV=1;}
   // The teen and child profiles were removed: move anyone still on them to the standard lengths.
   if(o.profile&&o.profile!=="adult")st.blocks.forEach(b=>{b.minutes=PROFILE.min[b.key];b.repeat=PROFILE.rep;});
-  delete st.profile;}}catch(e){}
+  delete st.profile;
+  // Blocks now follow prayer times by default; keep any time the user had already changed as an override.
+  if(!o.prayerV){st.blocks.forEach(b=>{const d=BLOCK_DEFS.find(x=>x.key===b.key);b.auto=!!d&&b.time===(b.key==="morning_review"?"07:00":d.time);}); st.prayerV=1;}}}catch(e){}
 // The planned daily total: 123 minutes.
 const dailyLimit=()=>Object.values(PROFILE.min).reduce((a,m)=>a+m,0);
 // Inside the iOS app, playback and reminders are handed to native code through this message handler.
@@ -246,6 +259,39 @@ function save(){try{localStorage.setItem("amana",JSON.stringify(st));}catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dayNum=(d=new Date())=>Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(2000,0,1))/864e5);
 const toMin=t=>{const [h,m]=t.split(":").map(Number);return h*60+m};
+/* ---------- prayer times ---------- */
+// Standard astronomical formulas (as used by praytimes.org); accurate to about a minute.
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+function prayerTimes(date=new Date(),loc=st.loc){
+  if(!loc)return null;
+  const noon=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
+  const D=noon.getTime()/864e5+2440587.5-2451545.0;
+  const g=rad(357.529+0.98560028*D), q=280.459+0.98564736*D;
+  const L=rad(q+1.915*Math.sin(g)+0.020*Math.sin(2*g)), e=rad(23.439-0.00000036*D);
+  const decl=Math.asin(Math.sin(e)*Math.sin(L));
+  const ra=((deg(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)))/15)%24+24)%24;
+  const eqt=q/15-ra; const eqtFix=eqt-24*Math.round(eqt/24);
+  const tz=-noon.getTimezoneOffset()/60, lat=rad(loc.lat);
+  const dhuhr=12+tz-loc.lng/15-eqtFix;
+  // Hours between solar noon and the sun reaching `angle` degrees below the horizon.
+  const span=angle=>deg(Math.acos((-Math.sin(rad(angle))-Math.sin(decl)*Math.sin(lat))/(Math.cos(decl)*Math.cos(lat))))/15;
+  const m=PRAYER_METHODS[st.prayerMethod]||PRAYER_METHODS.mwl;
+  const asrAlt=Math.atan(1/(st.asrFactor+Math.tan(Math.abs(lat-decl))));
+  const asr=deg(Math.acos((Math.sin(asrAlt)-Math.sin(lat)*Math.sin(decl))/(Math.cos(lat)*Math.cos(decl))))/15;
+  const maghrib=dhuhr+span(0.833);
+  const h={fajr:dhuhr-span(m.fajr),sunrise:dhuhr-span(0.833),dhuhr,asr:dhuhr+asr,maghrib,isha:m.ishaMin?maghrib+m.ishaMin/60:dhuhr+span(m.isha)};
+  const out={};
+  // Far from the equator in summer, twilight may never end: those prayers come back as null.
+  for(const k in h)out[k]=Number.isFinite(h[k])?Math.round(h[k]*60):null;
+  return out;
+}
+const hhmm=min=>{min=((min%1440)+1440)%1440;return `${String(Math.floor(min/60)).padStart(2,"0")}:${String(min%60).padStart(2,"0")}`;};
+// A block's start time on a given day: its prayer plus a few minutes, unless the user set the time by hand.
+function blockTime(b,date=new Date()){
+  if(!b.auto)return b.time;
+  const def=BLOCK_DEFS.find(d=>d.key===b.key); const pt=prayerTimes(date);
+  const at=pt&&pt[def.prayer]; return at==null?b.time:hhmm(at+def.after);
+}
 function planWeek(){const ms=new Date(todayStr())-new Date(st.startDate);return Math.min(12,Math.max(1,Math.floor(ms/864e5/7)+1));}
 function surahName(s,lang=st.lang){return lang==="ar"?SURAH[s-1][1]:SURAH[s-1][0];}
 function itemText(it,lang=st.lang){
@@ -324,7 +370,7 @@ function notifText(b,date=new Date()){
   const first=c.items[0]||full(1);
   const whole=first.f===1&&first.t===SURAH[first.s-1][2];
   const label=(st.name&&dayNum(date)%3===0)?st.name:labelToday(date);
-  const vars={salam:S.salam[lang],greeting:greetingFor(b.time),label,name:st.name||label,minutes:b.minutes,
+  const vars={salam:S.salam[lang],greeting:greetingFor(blockTime(b,date)),label,name:st.name||label,minutes:b.minutes,
     surah:surahName(first.s,lang),ayat:whole?(lang==="ar"?"":`1–${first.t}`):(first.f===first.t?first.f:`${first.f}–${first.t}`),
     range:listText(c.items,lang),passages:b.key==="bedtime"&&b.mode!=="custom"?(S.notifications.bedtime.default_passages[lang]):listText(c.items,lang,2)};
   const fill=t=>t.replace(/\{(\w+)\}/g,(_,k)=>vars[k]??"").replace(/\s+([.,،])/g,"$1").replace(/\s{2,}/g," ").trim();
@@ -470,7 +516,7 @@ try{ if("mediaSession" in navigator){ navigator.mediaSession.setActionHandler("n
 function nextBlockIndex(now=new Date()){
   const m=now.getHours()*60+now.getMinutes(), d=now.getDay();
   let best=-1,bm=1e9;
-  st.blocks.forEach((b,i)=>{if(!b.on||!b.days.includes(d))return;const bmn=toMin(b.time);if(bmn+b.minutes>=m&&bmn<bm){bm=bmn;best=i;}});
+  st.blocks.forEach((b,i)=>{if(!b.on||!b.days.includes(d))return;const bmn=toMin(blockTime(b,now));if(bmn+b.minutes>=m&&bmn<bm){bm=bmn;best=i;}});
   return best;
 }
 function renderToday(){
@@ -486,9 +532,10 @@ function renderToday(){
       <span class="eyebrow">${now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})} · Plan week ${wk} of 12</span>
       <h1>${esc(S.salam.en)}, ${esc(greet)}${st.name?", "+esc(st.name):""}</h1>
       <p class="muted">Today's label: <span class="label-chip">${esc(labelToday())}</span></p>
+      ${prayerLine(now)}
     </div>
     <div class="lock" aria-label="Notification preview">
-      <div class="clock">${esc(nb.time)}</div>
+      <div class="clock">${esc(blockTime(nb,ni>=0?now:new Date(now.getTime()+864e5)))}</div>
       <div class="date">${ni>=0?"Next reminder":"First reminder tomorrow"} · ${esc(BLOCK_DEFS.find(d=>d.key===nb.key).anchor)}</div>
       ${notifHTML(n,"now")}
     </div>
@@ -505,7 +552,7 @@ function renderToday(){
         const isPlaying=P.block===i&&P.playing;
         const pill=isPlaying?`<span class="pill now">Playing</span>`:done?`<span class="pill done">Started today</span>`:i===ni?`<span class="pill">Next</span>`:"";
         return `<div class="blk ${(!b.on||!activeDay)?"off":""} ${i===ni?"next":""}">
-          <div class="t">${esc(b.time)}<span>${b.minutes} min</span></div>
+          <div class="t">${esc(blockTime(b,now))}<span>${b.minutes} min</span></div>
           <div class="info">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>${esc(def.name)}</h3>${pill}</div>
             <div class="greet" dir="${n.rtl?"rtl":"ltr"}"><b>${esc(n.title)}</b> ${esc(n.body)}</div>
@@ -523,13 +570,20 @@ function renderToday(){
   el.querySelectorAll("[data-play]").forEach(x=>x.onclick=()=>startBlock(+x.dataset.play));
   el.querySelectorAll("[data-preview]").forEach(x=>x.onclick=()=>showToast(+x.dataset.preview));
   el.querySelector("[data-play-from-notif]").onclick=()=>startBlock(ni>=0?ni:0);
+  const lb=el.querySelector("[data-locate]"); if(lb)lb.onclick=()=>requestLocation(true);
+}
+
+function prayerLine(now){
+  const pt=prayerTimes(now);
+  if(!pt)return `<p class="small muted">${locStatus==="denied"?"Location is off, so blocks use their set times. ":"Finding your location for prayer times… "}<button class="btn ghost" type="button" data-locate style="padding:2px 8px">Use my location</button></p>`;
+  return `<p class="small muted" style="font-variant-numeric:tabular-nums">${["fajr","dhuhr","asr","maghrib","isha"].map(k=>`${PRAYER_NAMES[k]} ${pt[k]==null?"—":hhmm(pt[k])}`).join(" · ")}${st.loc.name?` · ${esc(st.loc.name)}`:""}</p>`;
 }
 
 /* ---------- toast (in-page notification) ---------- */
 function showToast(i){
   const b=st.blocks[i]; const n=notifText(b);
   const t=document.getElementById("toast");
-  t.innerHTML=`<div class="lock" style="position:relative">${notifHTML(n,b.time)}<button class="x" aria-label="Dismiss">×</button></div>`;
+  t.innerHTML=`<div class="lock" style="position:relative">${notifHTML(n,blockTime(b))}<button class="x" aria-label="Dismiss">×</button></div>`;
   t.hidden=false;
   t.querySelector("[data-play-from-notif]").onclick=()=>{t.hidden=true;startBlock(i);};
   t.querySelector(".x").onclick=()=>{t.hidden=true;};
@@ -546,7 +600,7 @@ setInterval(()=>{
   const now=new Date(), m=now.getHours()*60+now.getMinutes(), d=now.getDay();
   st.blocks.forEach((b,i)=>{
     if(!b.on||!b.days.includes(d))return;
-    const bm=toMin(b.time); const key="n_"+b.key;
+    const bm=toMin(blockTime(b,now)); const key="n_"+b.key;
     if(m>=bm&&m<bm+30&&st.fired[key]!==todayStr()){
       st.fired[key]=todayStr(); save(); showToast(i); fireSystemNotification(i);
     }
@@ -572,9 +626,11 @@ function renderSchedule(){
           <label class="switch"><input type="checkbox" id="on-${i}" ${b.on?"checked":""}> On</label>
         </div>
         <div class="row">
-          <div class="field"><label for="time-${i}">Time (${esc(def.anchor)})</label><input type="time" id="time-${i}" value="${esc(b.time)}"></div>
+          <div class="field"><label for="time-${i}">Time (${esc(def.anchor)})</label><input type="time" id="time-${i}" value="${esc(blockTime(b))}"></div>
           <div class="field"><label for="min-${i}">Max minutes</label><input type="number" id="min-${i}" min="1" max="120" value="${b.minutes}"></div>
         </div>
+        <div class="row" style="align-items:center"><label class="switch"><input type="checkbox" id="auto-${i}" ${b.auto?"checked":""}> Follow ${esc(PRAYER_NAMES[def.prayer])} time</label>
+          <span class="small muted">${b.auto?(prayerTimes()?`${def.after} min after ${esc(PRAYER_NAMES[def.prayer])}, updated daily`:"Waiting for your location"):"Your own time"}</span></div>
         <div class="field"><label>Days</label><div class="days">${DAY_SHORT.map((d,k)=>`<button type="button" data-day="${k}" aria-pressed="${b.days.includes(k)}">${d}</button>`).join("")}</div></div>
         <div class="field"><label>What it plays</label>
           <div class="seg"><button type="button" data-mode="standard" aria-pressed="${b.mode==="standard"}">Standard plan</button><button type="button" data-mode="custom" aria-pressed="${b.mode==="custom"}">My own</button></div>
@@ -596,7 +652,9 @@ function renderSchedule(){
   el.querySelectorAll(".panel").forEach(p=>{
     const i=+p.dataset.b, b=st.blocks[i];
     p.querySelector(`#on-${i}`).onchange=e=>{b.on=e.target.checked;save();renderSchedule();};
-    p.querySelector(`#time-${i}`).onchange=e=>{if(e.target.value){b.time=e.target.value;save();}};
+    // Picking a time by hand overrides the prayer time for this block.
+    p.querySelector(`#time-${i}`).onchange=e=>{if(e.target.value){b.time=e.target.value;b.auto=false;save();renderSchedule();}};
+    p.querySelector(`#auto-${i}`).onchange=e=>{b.auto=e.target.checked;if(!b.auto)b.time=blockTime({...b,auto:true});save();renderSchedule();};
     p.querySelector(`#min-${i}`).onchange=e=>{b.minutes=Math.max(1,Math.min(120,+e.target.value||1));save();renderSchedule();};
     p.querySelectorAll("[data-day]").forEach(x=>x.onclick=()=>{const k=+x.dataset.day;b.days=b.days.includes(k)?b.days.filter(d=>d!==k):[...b.days,k];save();renderSchedule();});
     p.querySelectorAll("[data-mode]").forEach(x=>x.onclick=()=>{b.mode=x.dataset.mode;if(b.mode==="custom"&&!b.items.length)b.items=blockContent({...b,mode:"standard"}).items.slice(0,3).map(o=>({...o}));save();renderSchedule();});
@@ -651,6 +709,15 @@ function renderSettings(){
       <p class="small muted">The week moves forward on its own every 7 days. Starting point: Al-Fatihah already known.</p>
     </div>
     <div class="panel">
+      <h3>Prayer times</h3>
+      <p class="small muted">${st.loc?`Location: ${esc(st.loc.name||`${st.loc.lat.toFixed(3)}, ${st.loc.lng.toFixed(3)}`)}, updated ${esc(new Date(st.loc.at).toLocaleString())}.`:"No location yet, so blocks use their set times."}${locStatus==="denied"?" Location access is off.":""}</p>
+      <div class="row">
+        <div class="field"><label for="pm">Calculation method</label><select id="pm">${Object.entries(PRAYER_METHODS).map(([k,m])=>`<option value="${k}" ${st.prayerMethod===k?"selected":""}>${esc(m.name)}</option>`).join("")}</select></div>
+        <div class="field"><label for="asr">Asr</label><select id="asr"><option value="1" ${st.asrFactor===1?"selected":""}>Standard (Shafi'i, Maliki, Hanbali)</option><option value="2" ${st.asrFactor===2?"selected":""}>Hanafi</option></select></div>
+      </div>
+      <div class="row"><button class="btn" type="button" id="loc">${NATIVE&&locStatus==="denied"?"Turn on in iOS Settings":"Use my location"}</button></div>
+    </div>
+    <div class="panel">
       <h3>Reminders</h3>
       <div class="row">
         <div class="field"><label for="lg">Language</label><select id="lg"><option value="en" ${st.lang==="en"?"selected":""}>English</option><option value="id" ${st.lang==="id"?"selected":""}>Bahasa Indonesia</option><option value="ar" ${st.lang==="ar"?"selected":""}>العربية</option></select></div>
@@ -679,6 +746,9 @@ function renderSettings(){
   el.querySelector("#lg").onchange=e=>{st.lang=e.target.value;save();};
   el.querySelector("#af").onchange=e=>{st.arForm=e.target.value;save();};
   el.querySelector("#em").onchange=e=>{st.emoji=e.target.checked;save();};
+  el.querySelector("#pm").onchange=e=>{st.prayerMethod=e.target.value;save();};
+  el.querySelector("#asr").onchange=e=>{st.asrFactor=+e.target.value;save();};
+  el.querySelector("#loc").onclick=()=>requestLocation(true);
   el.querySelector("#rs").onchange=e=>{st.sabaqReciter=e.target.value;save();};
   el.querySelector("#rh").onchange=e=>{st.hifzReciter=e.target.value;save();};
   el.querySelector("#rc").onchange=e=>{st.calmReciter=e.target.value;save();};
@@ -689,6 +759,22 @@ function renderSettings(){
     row.querySelector("#yes").onclick=()=>{st=defaults();save();renderSettings();};
     row.querySelector("#no").onclick=()=>renderSettings();
   };
+}
+
+/* ---------- location ---------- */
+let locStatus="unknown";
+function setLocation(lat,lng,name){
+  st.loc={lat:Math.round(lat*1e4)/1e4,lng:Math.round(lng*1e4)/1e4,name:name||"",at:Date.now()};
+  locStatus="granted"; save(); rerender();
+}
+function locationDenied(){locStatus="denied";rerender();}
+function rerender(){const t=document.querySelector('nav.tabs button[aria-selected="true"]');if(t&&!P.playing)renderers[t.dataset.tab]();}
+// fromButton: the user tapped "Use my location" (in the app, a denied permission opens iOS Settings instead).
+function requestLocation(fromButton){
+  if(NATIVE){native({type:"requestLocation",openSettings:!!fromButton&&locStatus==="denied"});return;}
+  if(!("geolocation" in navigator)){locationDenied();return;}
+  navigator.geolocation.getCurrentPosition(p=>setLocation(p.coords.latitude,p.coords.longitude),
+    e=>{if(e.code===1)locationDenied();},{enableHighAccuracy:false,timeout:20000,maximumAge:10*60*1000});
 }
 
 /* ---------- iOS app bridge ---------- */
@@ -712,7 +798,7 @@ function nativeSchedule(){
     const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
     st.blocks.forEach((b,i)=>{
       if(!b.on||!b.days.includes(day.getDay()))return;
-      const [h,m]=b.time.split(":").map(Number); const at=new Date(day.getFullYear(),day.getMonth(),day.getDate(),h,m);
+      const [h,m]=blockTime(b,day).split(":").map(Number); const at=new Date(day.getFullYear(),day.getMonth(),day.getDate(),h,m);
       if(at<=now)return;
       const n=notifText(b,at);
       items.push({id:`block-${b.key}-${todayStr(day)}`,year:at.getFullYear(),month:at.getMonth()+1,day:at.getDate(),hour:h,minute:m,
@@ -737,6 +823,8 @@ window.amanaNative={
     document.querySelector('nav.tabs button[data-tab="today"]').click();
     if(start)startBlock(i); else showToast(i);
   },
+  location(lat,lng,name){setLocation(lat,lng,name);},
+  locationDenied(){locationDenied();},
   permission(p){
     nativePerm={granted:"Allowed",denied:"Turned off in iOS Settings",default:"Not asked yet"}[p]||p;
     if(p==="granted")scheduleSoon();
@@ -754,6 +842,8 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{
 });
 renderToday();
 if(NATIVE){native({type:"ready"});scheduleSoon();}
+// Prayer times follow wherever the app is opened. In the app, native code asks on launch and on each return.
+else requestLocation(false);
 </script>
 
 </body>
